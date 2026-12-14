@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Churn Predictor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app" v-cloak>
+  <header class="top">
+    <div class="wrap">
+      <h1>Churn Predictor</h1>
+      <p>Prediksi risiko pelanggan telekomunikasi berhenti berlangganan</p>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <form class="form" @submit.prevent="submit" novalidate>
+      <div class="presets">
+        <span>Isi cepat:</span>
+        <button type="button" class="chip" @click="applyPreset('high')">Contoh risiko tinggi</button>
+        <button type="button" class="chip" @click="applyPreset('low')">Contoh risiko rendah</button>
+        <button type="button" class="chip ghost" @click="applyPreset('reset')">Reset</button>
+      </div>
+
+      <fieldset v-for="g in groups" :key="g.title" class="card">
+        <legend>{{ g.title }}</legend>
+        <div class="grid">
+          <div v-for="f in g.fields" :key="f.key" class="field">
+            <label :for="f.key">{{ f.label }}</label>
+            <select v-if="f.type === 'select'" :id="f.key" v-model="form[f.key]" :disabled="isLocked(f.key)">
+              <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+            <input v-else :id="f.key" type="number" inputmode="decimal" v-model.number="form[f.key]"
+                   :min="f.min" :max="f.max" :step="f.step" @input="onNumberInput(f.key)">
+            <small v-if="f.hint" class="hint">{{ f.hint }}</small>
+          </div>
+        </div>
+      </fieldset>
+
+      <button class="submit" type="submit" :disabled="loading">
+        {{ loading ? 'Menghitung...' : 'Prediksi risiko churn' }}
+      </button>
+    </form>
+
+    <aside class="result" aria-live="polite">
+      <div class="card sticky">
+        <h2>Hasil prediksi</h2>
+
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+
+        <p v-if="!result && !error" class="empty">
+          Isi data pelanggan di sebelah kiri, lalu tekan <b>Prediksi risiko churn</b>.
+        </p>
+
+        <template v-if="result">
+          <div class="score-row">
+            <div class="score">{{ Math.round(result.risk_score * 100) }}<span>/100</span></div>
+            <span class="badge" :class="result.risk_level">Risiko {{ result.risk_level }}</span>
+          </div>
+
+          <div class="meter" role="img" :aria-label="'Skor risiko ' + Math.round(result.risk_score * 100) + ' dari 100'">
+            <div class="zone low"></div><div class="zone mid"></div><div class="zone high"></div>
+            <div class="marker" :style="{ left: (result.risk_score * 100) + '%' }"></div>
+          </div>
+          <div class="meter-labels"><span>Rendah</span><span>Sedang</span><span>Tinggi</span></div>
+
+          <p class="advice">{{ advice }}</p>
+          <p v-if="levelStat" class="note">
+            Pada data uji, pelanggan dengan tingkat risiko ini benar-benar churn
+            sekitar <b>{{ levelStat }}%</b>.
+          </p>
+
+          <h3>Faktor utama pada pelanggan ini</h3>
+          <ul class="factors">
+            <li v-for="f in result.factors" :key="f.feature">
+              <div class="f-head">
+                <span>{{ featureLabel(f.feature) }}: <b>{{ valueLabel(f.feature, f.value) }}</b></span>
+                <span class="dir" :class="f.direction">{{ f.direction === 'naik' ? 'menaikkan' : 'menurunkan' }}</span>
+              </div>
+              <div class="bar"><div :class="f.direction" :style="{ width: barWidth(f) + '%' }"></div></div>
+            </li>
+          </ul>
+        </template>
+
+        <p v-if="info" class="foot">
+          Model: {{ info.model }} &middot; F1 {{ info.test_metrics.f1 }} &middot;
+          ROC-AUC {{ info.test_metrics.roc_auc }} &middot; Recall {{ info.test_metrics.recall }} (data uji).
+          Skor adalah peringkat risiko, bukan probabilitas terkalibrasi.
+        </p>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="/static/vue.global.prod.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

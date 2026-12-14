@@ -1,0 +1,10 @@
+# Kompatibel dengan Python 3.11 atau lebih baru.
+# Jika muncul error saat memuat model (beda versi library), buat ulang model dengan: python train_model.py
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+scikit-learn>=1.5
+xgboost>=2.1
+pandas>=2.2
+numpy>=1.26
+joblib>=1.3
